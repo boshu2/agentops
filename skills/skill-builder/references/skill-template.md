@@ -40,13 +40,15 @@ admission test in [changing existing text](authoring-doctrine.md#change-existing
 ## Fields the source check requires
 
 `heal.sh --check --strict` (`ao skills check-source`) reports a finding unless
-the frontmatter meets every row. It checks no other frontmatter field.
+`SKILL.md` starts with YAML frontmatter that parses as a mapping
+(`INVALID_FRONTMATTER`) and the frontmatter meets every row. It checks no
+other frontmatter field.
 
 | Field | Must be | Finding |
 |---|---|---|
 | `name` | the package directory's name: lowercase letters, digits and hyphens, starting with a letter | `NAME_MISMATCH` |
 | `description` | nonempty | `MISSING_DESC` |
-| `skill_api_version` | `1` | `MISSING_API_VERSION` |
+| `skill_api_version` | the number `1`, unquoted | `MISSING_API_VERSION` |
 | `metadata.disposition` | any nonempty text | `MISSING_DISPOSITION` |
 | `metadata.authoring_state` | absent, or anything but `scaffold` | `INCOMPLETE_SCAFFOLD` |
 
