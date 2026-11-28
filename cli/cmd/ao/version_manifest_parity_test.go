@@ -417,3 +417,80 @@ func TestVersion_ReleaseBodyUsesAbsoluteLinks(t *testing.T) {
 		t.Errorf("CHANGELOG.md section [%s] has link targets that are dead in the release body: %q; %s", version, relative, fix)
 	}
 }
+
+// changelogReleaseDate returns the date in a Keep a Changelog heading
+// "## [version] - YYYY-MM-DD", or "" when the file has no such dated heading.
+func changelogReleaseDate(changelog, version string) string {
+	re := regexp.MustCompile(`(?m)^## \[` + regexp.QuoteMeta(version) + `\] - (\d{4}-\d{2}-\d{2})[ \t]*$`)
+	if match := re.FindStringSubmatch(changelog); match != nil {
+		return match[1]
+	}
+	return ""
+}
+
+func TestChangelogReleaseDate(t *testing.T) {
+	changelog := "# Changelog\n\n## [Unreleased]\n\n## [2.1.0] - 2026-01-02\n\n- new\n\n## [2.0.0] - 2026-01-01\n\n- old\n\n## [1.9.0]\n\n- undated\n"
+	cases := []struct {
+		version string
+		want    string
+	}{
+		{version: "2.1.0", want: "2026-01-02"},
+		{version: "2.0.0", want: "2026-01-01"},
+		{version: "9.9.9", want: ""},
+		// A version that is only a prefix of a heading must not match it.
+		{version: "2.1", want: ""},
+		// A heading without a date is not a dated release.
+		{version: "1.9.0", want: ""},
+		{version: "Unreleased", want: ""},
+	}
+	for _, tc := range cases {
+		if got := changelogReleaseDate(changelog, tc.version); got != tc.want {
+			t.Errorf("changelogReleaseDate(%q) = %q, want %q", tc.version, got, tc.want)
+		}
+	}
+}
+
+// TestVersion_NotesFileAndChangelogCarryTheSameDate guards the two hand-written
+// dates of the checked-in `version` fallback against each other.
+//
+// The curated notes carry the release date in their file name and the changelog
+// carries it in its heading. A release prepared on one day and tagged on a
+// later one is re-dated by hand; changing only one of the two publishes two
+// dates for one release, and no doc gate compares them.
+func TestVersion_NotesFileAndChangelogCarryTheSameDate(t *testing.T) {
+	if strings.Contains(version, "-g") || strings.HasSuffix(version, "-dirty") {
+		t.Skipf("version %q is an ldflags-injected build-describe string, not the checked-in fallback", version)
+	}
+
+	root := findReleaseManifestRoot(t)
+	if root == "" {
+		t.Skip("not running inside an AgentOps checkout; no release dates to compare")
+	}
+
+	pattern := filepath.Join("docs", "releases", "*-v"+version+"-notes.md")
+	matches, err := filepath.Glob(filepath.Join(root, pattern))
+	if err != nil {
+		t.Fatalf("glob %s: %v", pattern, err)
+	}
+	if len(matches) != 1 {
+		t.Fatalf("found %d curated release-notes files matching %s, want exactly 1", len(matches), pattern)
+	}
+	name := filepath.Base(matches[0])
+	dateMatch := regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})-v`).FindStringSubmatch(name)
+	if dateMatch == nil {
+		t.Fatalf("%s does not start with a YYYY-MM-DD date", name)
+	}
+	notesDate := dateMatch[1]
+
+	changelog, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
+	if err != nil {
+		t.Fatalf("read CHANGELOG.md: %v", err)
+	}
+	changelogDate := changelogReleaseDate(string(changelog), version)
+	if changelogDate == "" {
+		t.Fatalf("CHANGELOG.md has no dated \"## [%s] - YYYY-MM-DD\" heading", version)
+	}
+	if notesDate != changelogDate {
+		t.Errorf("release %s is dated %s in %s and %s in CHANGELOG.md; re-date both, and the README link, together", version, notesDate, name, changelogDate)
+	}
+}
