@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.13.1] - 2026-11-28
+
+### Fixed
+
+- Security's checklist missed secrets held in camelCase names. The two
+  secret-scan commands in `references/owasp-checklist.md` were case-sensitive,
+  so `const apiToken = "..."` printed nothing and a reviewer following them
+  recorded Secrets as clean. Both are now case-insensitive and match `apiKey`
+  as well as `api_key`.
+- Skill Builder named no required fields. `SKILL.md` sent readers to the source
+  template "for required fields" and the template listed none, so a skill
+  written by hand failed `heal.sh --check --strict` with `MISSING_DISPOSITION`
+  or `MISSING_API_VERSION`. The template now lists the five frontmatter fields
+  the check reads, the finding each one raises and a minimal example that
+  passes.
+- codex-exec implied that `--ignore-user-config` stops a run's MCP servers. On
+  codex-cli 0.163.0 it skips `config.toml` only: servers that installed Codex
+  plugins declare still start. The rule now says so and names
+  `--disable plugins`, which stops them and also removes plugin skills from
+  the run.
+- agy-native described print timeouts as they worked before AGY 1.5.0. An
+  expired `--print-timeout` now exits 3 with an `AGY_ERROR` line whose reason
+  is `print_timeout`, and the skill read that exit as a model or agent error.
+  The section is rewritten and re-checked against AGY 1.5.19.
+
+### Added
+
+- Two regression checks in the skills' own validators. Security's runs the
+  checklist's secret-scan commands on a camelCase name, and Skill Builder's
+  runs the template's example through the strict source check.
+- A test that the release notes file and the changelog heading for the current
+  version carry the same date.
+
 ## [3.13.0] - 2026-11-26
 
 ### Fixed
