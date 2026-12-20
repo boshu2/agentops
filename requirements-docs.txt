@@ -13,7 +13,7 @@ mkdocs-include-markdown-plugin==7.3.2
 
 # Nice-to-haves
 mkdocs-git-revision-date-localized-plugin==1.7.0
-pymdown-extensions==13.1.2
+pymdown-extensions==14.0.1
 
 # Link checking
 linkchecker==10.6.0
